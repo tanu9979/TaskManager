@@ -191,15 +191,18 @@ async def create_session(data: SessionDataRequest, response: Response):
     try:
         async with httpx.AsyncClient() as client:
             emergent_response = await client.get(
-                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                "https://demobackend.emergentagent.com/auth/v1/oauth/session-data",
                 headers={"X-Session-ID": data.session_id},
                 timeout=10.0
             )
             
             if emergent_response.status_code != 200:
-                raise HTTPException(status_code=401, detail="Invalid session ID")
+                error_detail = emergent_response.text
+                logger.error(f"Emergent Auth API error: {emergent_response.status_code} - {error_detail}")
+                raise HTTPException(status_code=401, detail=f"Invalid session ID: {error_detail}")
             
             session_data = emergent_response.json()
+            logger.info(f"Session data received for email: {session_data.get('email')}")
         
         # Create or update user
         user_doc = await db.users.find_one({"email": session_data["email"]}, {"_id": 0})
