@@ -1,5 +1,6 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Request
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Request, Response, Cookie
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -12,6 +13,7 @@ import uuid
 from datetime import datetime, timezone, timedelta
 import jwt
 from passlib.context import CryptContext
+import httpx
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -30,10 +32,61 @@ security = HTTPBearer(auto_error=False)
 
 class User(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str = Field(default_factory=lambda: f"user_{uuid.uuid4().hex[:12]}")
     email: EmailStr
     name: str
+    picture: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class UserSession(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    user_id: str
+    session_token: str
+    expires_at: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class SessionDataRequest(BaseModel):
+    session_id: str
+
+# Helper function to get current user from session_token or JWT
+async def get_current_user_flexible(request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)):
+    # Try session_token from cookie first
+    session_token = request.cookies.get('session_token')
+    
+    if session_token:
+        session_doc = await db.user_sessions.find_one({"session_token": session_token}, {"_id": 0})
+        if not session_doc:
+            raise HTTPException(status_code=401, detail="Invalid session")
+        
+        expires_at = session_doc["expires_at"]
+        if isinstance(expires_at, str):
+            expires_at = datetime.fromisoformat(expires_at)
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at < datetime.now(timezone.utc):
+            await db.user_sessions.delete_one({"session_token": session_token})
+            raise HTTPException(status_code=401, detail="Session expired")
+        
+        user_doc = await db.users.find_one({"user_id": session_doc["user_id"]}, {"_id": 0})
+        if not user_doc:
+            raise HTTPException(status_code=401, detail="User not found")
+        return user_doc
+    
+    # Fall back to JWT token
+    if credentials:
+        try:
+            token = credentials.credentials
+            payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+            user_doc = await db.users.find_one({"user_id": payload.get("user_id")}, {"_id": 0})
+            if not user_doc:
+                raise HTTPException(status_code=401, detail="User not found")
+            return user_doc
+        except jwt.ExpiredSignatureError:
+            raise HTTPException(status_code=401, detail="Token expired")
+        except jwt.InvalidTokenError:
+            raise HTTPException(status_code=401, detail="Invalid token")
+    
+    raise HTTPException(status_code=401, detail="Not authenticated")
 
 class UserRegister(BaseModel):
     email: EmailStr
@@ -132,6 +185,97 @@ async def get_current_user(request: Request):
         logger.error(f"Unexpected error in get_current_user: {e}")
         raise HTTPException(status_code=401, detail="Authentication failed")
 
+@api_router.post("/auth/session")
+async def create_session(data: SessionDataRequest, response: Response):
+    """Exchange session_id for user data and set session cookie"""
+    try:
+        async with httpx.AsyncClient() as client:
+            emergent_response = await client.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": data.session_id},
+                timeout=10.0
+            )
+            
+            if emergent_response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session ID")
+            
+            session_data = emergent_response.json()
+        
+        # Create or update user
+        user_doc = await db.users.find_one({"email": session_data["email"]}, {"_id": 0})
+        
+        if user_doc:
+            # Update existing user
+            await db.users.update_one(
+                {"email": session_data["email"]},
+                {"$set": {
+                    "name": session_data["name"],
+                    "picture": session_data.get("picture")
+                }}
+            )
+            user_id = user_doc["user_id"]
+        else:
+            # Create new user
+            user = User(
+                email=session_data["email"],
+                name=session_data["name"],
+                picture=session_data.get("picture")
+            )
+            user_doc = user.model_dump()
+            user_doc['created_at'] = user_doc['created_at'].isoformat()
+            await db.users.insert_one(user_doc)
+            user_id = user.user_id
+        
+        # Store session in database
+        session_token = session_data["session_token"]
+        expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        
+        session = UserSession(
+            user_id=user_id,
+            session_token=session_token,
+            expires_at=expires_at
+        )
+        session_doc = session.model_dump()
+        session_doc['created_at'] = session_doc['created_at'].isoformat()
+        session_doc['expires_at'] = session_doc['expires_at'].isoformat()
+        
+        await db.user_sessions.insert_one(session_doc)
+        
+        # Set httpOnly cookie
+        response.set_cookie(
+            key="session_token",
+            value=session_token,
+            httponly=True,
+            secure=True,
+            samesite="none",
+            path="/",
+            max_age=7 * 24 * 60 * 60
+        )
+        
+        # Return user data
+        user_data = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+        return {"user": user_data}
+        
+    except httpx.RequestError as e:
+        raise HTTPException(status_code=500, detail="Failed to verify session")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/auth/me")
+async def get_me(current_user: dict = Depends(get_current_user_flexible)):
+    """Get current user from session token or JWT"""
+    return current_user
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response):
+    """Logout user and clear session"""
+    session_token = request.cookies.get('session_token')
+    if session_token:
+        await db.user_sessions.delete_one({"session_token": session_token})
+    
+    response.delete_cookie(key="session_token", path="/")
+    return {"message": "Logged out successfully"}
+
 @api_router.post("/auth/register")
 async def register(data: UserRegister):
     existing = await db.users.find_one({"email": data.email}, {"_id": 0})
@@ -144,8 +288,8 @@ async def register(data: UserRegister):
     user_doc['created_at'] = user_doc['created_at'].isoformat()
     
     await db.users.insert_one(user_doc)
-    token = create_token(user.id, user.email)
-    return {"token": token, "user": {"id": user.id, "email": user.email, "name": user.name}}
+    token = create_token(user.user_id, user.email)
+    return {"token": token, "user": {"user_id": user.user_id, "email": user.email, "name": user.name}}
 
 @api_router.post("/auth/login")
 async def login(data: UserLogin):
@@ -156,8 +300,8 @@ async def login(data: UserLogin):
     if not pwd_context.verify(data.password, user_doc['password_hash']):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    token = create_token(user_doc['id'], user_doc['email'])
-    return {"token": token, "user": {"id": user_doc['id'], "email": user_doc['email'], "name": user_doc['name']}}
+    token = create_token(user_doc['user_id'], user_doc['email'])
+    return {"token": token, "user": {"user_id": user_doc['user_id'], "email": user_doc['email'], "name": user_doc['name']}}
 
 @api_router.get("/debug/headers")
 async def debug_headers(request: Request):
