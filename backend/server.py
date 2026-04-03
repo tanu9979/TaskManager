@@ -191,7 +191,7 @@ async def create_session(data: SessionDataRequest, response: Response):
     try:
         async with httpx.AsyncClient() as client:
             emergent_response = await client.get(
-                "https://demobackend.emergentagent.com/auth/v1/oauth/session-data",
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
                 headers={"X-Session-ID": data.session_id},
                 timeout=10.0
             )
