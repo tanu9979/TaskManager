@@ -20,17 +20,27 @@ export default function AuthCallback() {
         const params = new URLSearchParams(hash.substring(1));
         const sessionId = params.get('session_id');
 
+        console.log('Processing session_id:', sessionId);
+
         if (!sessionId) {
+          console.error('No session_id found in URL');
           navigate('/');
           return;
         }
 
+        console.log('Calling session endpoint...');
         const response = await axios.post(
           `${API}/auth/session`,
           { session_id: sessionId },
-          { withCredentials: true }
+          { 
+            withCredentials: true,
+            headers: {
+              'Content-Type': 'application/json'
+            }
+          }
         );
 
+        console.log('Session response:', response.data);
         const user = response.data.user;
         localStorage.setItem('user', JSON.stringify(user));
         
@@ -41,7 +51,8 @@ export default function AuthCallback() {
         navigate('/dashboard', { state: { user }, replace: true });
       } catch (error) {
         console.error('Session exchange failed:', error);
-        navigate('/');
+        console.error('Error details:', error.response?.data);
+        navigate('/', { state: { error: 'Authentication failed. Please try again.' } });
       }
     };
 
