@@ -1,25 +1,39 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+import { Editor } from 'react-draft-wysiwyg';
+import { EditorState, ContentState, convertToRaw } from 'draft-js';
+import draftToHtml from 'draftjs-to-html';
+import htmlToDraft from 'html-to-draftjs';
+import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { getAuthHeaders } from '../utils/auth';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 export default function NoteEditor({ note, onSaved, onCancel }) {
   const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
+  const [editorState, setEditorState] = useState(EditorState.createEmpty());
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (note) {
       setTitle(note.title || '');
-      setContent(note.content_html || '');
+      if (note.content_html) {
+        try {
+          const contentBlock = htmlToDraft(note.content_html);
+          if (contentBlock) {
+            const contentState = ContentState.createFromBlockArray(contentBlock.contentBlocks);
+            setEditorState(EditorState.createWithContent(contentState));
+          }
+        } catch (e) {
+          setEditorState(EditorState.createEmpty());
+        }
+      } else {
+        setEditorState(EditorState.createEmpty());
+      }
     }
   }, [note]);
 
@@ -31,16 +45,18 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
 
     setLoading(true);
     try {
-      const payload = { title, content_html: content };
+      const token = localStorage.getItem('token');
+      const contentHtml = draftToHtml(convertToRaw(editorState.getCurrentContent()));
+      const payload = { title, content_html: contentHtml };
 
       if (note?.id) {
         await axios.put(`${API}/notes/${note.id}`, payload, {
-          headers: getAuthHeaders()
+          headers: { Authorization: `Bearer ${token}` }
         });
         toast.success('Note updated');
       } else {
         await axios.post(`${API}/notes`, payload, {
-          headers: getAuthHeaders()
+          headers: { Authorization: `Bearer ${token}` }
         });
         toast.success('Note created');
       }
@@ -52,15 +68,17 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
     }
   };
 
-  const modules = {
-    toolbar: [
-      [{ 'header': [1, 2, 3, false] }],
-      ['bold', 'italic', 'underline', 'strike'],
-      [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-      [{ 'color': [] }, { 'background': [] }],
-      ['link', 'code-block'],
-      ['clean']
-    ]
+  const toolbar = {
+    options: ['inline', 'blockType', 'list', 'textAlign', 'link', 'history'],
+    inline: {
+      options: ['bold', 'italic', 'underline', 'strikethrough']
+    },
+    blockType: {
+      options: ['Normal', 'H1', 'H2', 'H3', 'Blockquote', 'Code']
+    },
+    list: {
+      options: ['unordered', 'ordered']
+    }
   };
 
   return (
@@ -84,13 +102,15 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
         <Label className="text-sm font-semibold" style={{ marginBottom: '8px', display: 'block' }}>
           Content
         </Label>
-        <ReactQuill
-          value={content}
-          onChange={setContent}
-          modules={modules}
-          theme="snow"
-          placeholder="Start writing your note..."
-        />
+        <div style={{ border: '1px solid hsl(var(--border))', minHeight: '400px' }}>
+          <Editor
+            editorState={editorState}
+            onEditorStateChange={setEditorState}
+            toolbar={toolbar}
+            placeholder="Start writing your note..."
+            editorStyle={{ padding: '16px', minHeight: '350px', fontFamily: 'IBM Plex Sans, sans-serif' }}
+          />
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
