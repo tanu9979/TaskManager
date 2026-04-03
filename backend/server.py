@@ -1,72 +1,280 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Request
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import jwt
+from passlib.context import CryptContext
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+JWT_SECRET = os.environ.get('JWT_SECRET', 'your-secret-key-change-in-production')
+JWT_ALGORITHM = "HS256"
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+security = HTTPBearer(auto_error=False)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    email: EmailStr
+    name: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class UserRegister(BaseModel):
+    email: EmailStr
+    password: str
+    name: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+class Task(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    title: str
+    description: Optional[str] = ""
+    status: str = "pending"  # pending, in_progress, completed
+    priority: str = "medium"  # low, medium, high
+    due_date: Optional[datetime] = None
+    reminder_time: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class TaskCreate(BaseModel):
+    title: str
+    description: Optional[str] = ""
+    status: Optional[str] = "pending"
+    priority: Optional[str] = "medium"
+    due_date: Optional[str] = None
+    reminder_time: Optional[str] = None
+
+class TaskUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    priority: Optional[str] = None
+    due_date: Optional[str] = None
+    reminder_time: Optional[str] = None
+
+class Note(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    title: str
+    content_html: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class NoteCreate(BaseModel):
+    title: str
+    content_html: str
+
+class NoteUpdate(BaseModel):
+    title: Optional[str] = None
+    content_html: Optional[str] = None
+
+def create_token(user_id: str, email: str) -> str:
+    payload = {
+        "user_id": user_id,
+        "email": email,
+        "exp": datetime.now(timezone.utc) + timedelta(days=7)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+async def get_current_user(request: Request):
+    try:
+        # Try Authorization header first
+        auth_header = request.headers.get("authorization")
+        if not auth_header:
+            # Try custom header as fallback for testing
+            auth_header = request.headers.get("x-auth-token")
+            if auth_header:
+                token = auth_header
+            else:
+                logger.error("No authorization header found")
+                raise HTTPException(status_code=401, detail="No credentials provided")
+        else:
+            # Extract token from Bearer format
+            if not auth_header.startswith("Bearer "):
+                logger.error("Invalid authorization header format")
+                raise HTTPException(status_code=401, detail="Invalid authorization header")
+            token = auth_header.split(" ")[1]
+        
+        logger.info(f"Received token: {token[:20]}...")
+        
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        logger.info(f"Token decoded successfully for user: {payload.get('email')}")
+        return payload
+    except jwt.ExpiredSignatureError:
+        logger.error("Token expired")
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError as e:
+        logger.error(f"Invalid token: {e}")
+        raise HTTPException(status_code=401, detail="Invalid token")
+    except Exception as e:
+        logger.error(f"Unexpected error in get_current_user: {e}")
+        raise HTTPException(status_code=401, detail="Authentication failed")
+
+@api_router.post("/auth/register")
+async def register(data: UserRegister):
+    existing = await db.users.find_one({"email": data.email}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
     
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+    user = User(email=data.email, name=data.name)
+    user_doc = user.model_dump()
+    user_doc['password_hash'] = pwd_context.hash(data.password)
+    user_doc['created_at'] = user_doc['created_at'].isoformat()
     
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    await db.users.insert_one(user_doc)
+    token = create_token(user.id, user.email)
+    return {"token": token, "user": {"id": user.id, "email": user.email, "name": user.name}}
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.post("/auth/login")
+async def login(data: UserLogin):
+    user_doc = await db.users.find_one({"email": data.email}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    if not pwd_context.verify(data.password, user_doc['password_hash']):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    return status_checks
+    token = create_token(user_doc['id'], user_doc['email'])
+    return {"token": token, "user": {"id": user_doc['id'], "email": user_doc['email'], "name": user_doc['name']}}
 
-# Include the router in the main app
+@api_router.get("/debug/headers")
+async def debug_headers(request: Request):
+    headers = dict(request.headers)
+    return {"headers": headers}
+
+@api_router.get("/tasks", response_model=List[Task])
+async def get_tasks(request: Request, current_user: dict = Depends(get_current_user)):
+    tasks = await db.tasks.find({"user_id": current_user['user_id']}, {"_id": 0}).to_list(1000)
+    for task in tasks:
+        for field in ['created_at', 'updated_at', 'due_date', 'reminder_time']:
+            if field in task and task[field] and isinstance(task[field], str):
+                task[field] = datetime.fromisoformat(task[field])
+    return tasks
+
+@api_router.post("/tasks", response_model=Task)
+async def create_task(request: Request, data: TaskCreate, current_user: dict = Depends(get_current_user)):
+    task = Task(user_id=current_user['user_id'], **data.model_dump(exclude_unset=True))
+    if data.due_date:
+        task.due_date = datetime.fromisoformat(data.due_date)
+    if data.reminder_time:
+        task.reminder_time = datetime.fromisoformat(data.reminder_time)
+    
+    task_doc = task.model_dump()
+    for field in ['created_at', 'updated_at', 'due_date', 'reminder_time']:
+        if task_doc.get(field):
+            task_doc[field] = task_doc[field].isoformat()
+    
+    await db.tasks.insert_one(task_doc)
+    return task
+
+@api_router.put("/tasks/{task_id}", response_model=Task)
+async def update_task(request: Request, task_id: str, data: TaskUpdate, current_user: dict = Depends(get_current_user)):
+    task_doc = await db.tasks.find_one({"id": task_id, "user_id": current_user['user_id']}, {"_id": 0})
+    if not task_doc:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    update_data = data.model_dump(exclude_unset=True)
+    if 'due_date' in update_data and update_data['due_date']:
+        update_data['due_date'] = datetime.fromisoformat(update_data['due_date']).isoformat()
+    if 'reminder_time' in update_data and update_data['reminder_time']:
+        update_data['reminder_time'] = datetime.fromisoformat(update_data['reminder_time']).isoformat()
+    
+    update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+    
+    await db.tasks.update_one({"id": task_id}, {"$set": update_data})
+    updated_task = await db.tasks.find_one({"id": task_id}, {"_id": 0})
+    
+    for field in ['created_at', 'updated_at', 'due_date', 'reminder_time']:
+        if field in updated_task and updated_task[field] and isinstance(updated_task[field], str):
+            updated_task[field] = datetime.fromisoformat(updated_task[field])
+    
+    return Task(**updated_task)
+
+@api_router.delete("/tasks/{task_id}")
+async def delete_task(task_id: str, current_user: dict = Depends(get_current_user)):
+    result = await db.tasks.delete_one({"id": task_id, "user_id": current_user['user_id']})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return {"message": "Task deleted"}
+
+@api_router.get("/notes", response_model=List[Note])
+async def get_notes(current_user: dict = Depends(get_current_user)):
+    notes = await db.notes.find({"user_id": current_user['user_id']}, {"_id": 0}).to_list(1000)
+    for note in notes:
+        for field in ['created_at', 'updated_at']:
+            if field in note and note[field] and isinstance(note[field], str):
+                note[field] = datetime.fromisoformat(note[field])
+    return notes
+
+@api_router.post("/notes", response_model=Note)
+async def create_note(data: NoteCreate, current_user: dict = Depends(get_current_user)):
+    note = Note(user_id=current_user['user_id'], **data.model_dump())
+    note_doc = note.model_dump()
+    note_doc['created_at'] = note_doc['created_at'].isoformat()
+    note_doc['updated_at'] = note_doc['updated_at'].isoformat()
+    
+    await db.notes.insert_one(note_doc)
+    return note
+
+@api_router.put("/notes/{note_id}", response_model=Note)
+async def update_note(note_id: str, data: NoteUpdate, current_user: dict = Depends(get_current_user)):
+    note_doc = await db.notes.find_one({"id": note_id, "user_id": current_user['user_id']}, {"_id": 0})
+    if not note_doc:
+        raise HTTPException(status_code=404, detail="Note not found")
+    
+    update_data = data.model_dump(exclude_unset=True)
+    update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+    
+    await db.notes.update_one({"id": note_id}, {"$set": update_data})
+    updated_note = await db.notes.find_one({"id": note_id}, {"_id": 0})
+    
+    for field in ['created_at', 'updated_at']:
+        if field in updated_note and updated_note[field] and isinstance(updated_note[field], str):
+            updated_note[field] = datetime.fromisoformat(updated_note[field])
+    
+    return Note(**updated_note)
+
+@api_router.delete("/notes/{note_id}")
+async def delete_note(note_id: str, current_user: dict = Depends(get_current_user)):
+    result = await db.notes.delete_one({"id": note_id, "user_id": current_user['user_id']})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return {"message": "Note deleted"}
+
+@api_router.get("/reminders/upcoming")
+async def get_upcoming_reminders(current_user: dict = Depends(get_current_user)):
+    now = datetime.now(timezone.utc)
+    upcoming_time = now + timedelta(hours=24)
+    
+    tasks = await db.tasks.find({
+        "user_id": current_user['user_id'],
+        "reminder_time": {"$gte": now.isoformat(), "$lte": upcoming_time.isoformat()}
+    }, {"_id": 0}).to_list(100)
+    
+    return tasks
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -74,10 +282,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*", "Authorization"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'

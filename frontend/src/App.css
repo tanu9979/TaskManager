@@ -1,34 +1,83 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 100vh;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+.sidebar {
+    border-right: 1px solid hsl(var(--border));
+    background: hsl(var(--background));
 }
 
-.App-header {
-    background-color: #0f0f10;
+.main-content {
+    background: hsl(var(--accent));
+}
+
+.task-card {
+    border: 1px solid hsl(var(--border));
+    background: white;
+    transition-property: border-color;
+    transition-duration: 200ms;
+    transition-timing-function: ease-in-out;
+}
+
+.task-card:hover {
+    border-color: hsl(var(--foreground));
+}
+
+.priority-high {
+    border-left: 4px solid hsl(var(--destructive));
+}
+
+.priority-medium {
+    border-left: 4px solid hsl(var(--warning));
+}
+
+.priority-low {
+    border-left: 4px solid hsl(var(--muted));
+}
+
+.calendar-day {
+    border: 1px solid hsl(var(--border));
+    min-height: 100px;
+    background: white;
+}
+
+.calendar-day:hover {
+    background: hsl(var(--accent));
+}
+
+.calendar-header {
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--accent));
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+}
+
+.note-card {
+    border: 1px solid hsl(var(--border));
+    background: white;
+    transition-property: border-color;
+    transition-duration: 200ms;
+    transition-timing-function: ease-in-out;
+}
+
+.note-card:hover {
+    border-color: hsl(var(--foreground));
+}
+
+.auth-container {
     min-height: 100vh;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+    background: hsl(var(--accent));
 }
 
-.App-link {
-    color: #61dafb;
-}
-
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.auth-card {
+    border: 1px solid hsl(var(--foreground));
+    background: white;
+    box-shadow: 4px 4px 0 hsl(var(--foreground));
 }
