@@ -422,8 +422,6 @@ async def get_upcoming_reminders(current_user: dict = Depends(get_current_user))
     
     return tasks
 
-app.include_router(api_router)
-
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -437,6 +435,8 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["*"]
 )
+
+app.include_router(api_router)
 
 logging.basicConfig(
     level=logging.INFO,
