@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { toast } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -36,23 +37,34 @@ export default function AuthCallback() {
             withCredentials: true,
             headers: {
               'Content-Type': 'application/json'
-            }
+            },
+            maxRedirects: 5 // Follow redirects
           }
         );
 
         console.log('Session response:', response.data);
         const user = response.data.user;
+        
+        // Store user data
         localStorage.setItem('user', JSON.stringify(user));
         
         // Clear the hash
-        window.history.replaceState(null, '', window.location.pathname);
+        window.history.replaceState(null, '', '/dashboard');
         
-        // Navigate to dashboard with user data
-        navigate('/dashboard', { state: { user }, replace: true });
+        // Force a full page reload to re-initialize React with the new auth state
+        window.location.href = '/dashboard';
+        
       } catch (error) {
         console.error('Session exchange failed:', error);
         console.error('Error details:', error.response?.data);
-        navigate('/', { state: { error: 'Authentication failed. Please try again.' } });
+        toast.error('Authentication failed. Please try again.');
+        
+        // Clear any partial state
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+        
+        // Redirect to login
+        window.location.href = '/';
       }
     };
 

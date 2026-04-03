@@ -11,7 +11,10 @@ import Notes from './pages/Notes';
 function AppRouter() {
   const location = useLocation();
   const [token, setToken] = useState(localStorage.getItem('token'));
-  const [user, setUser] = useState(JSON.parse(localStorage.getItem('user') || 'null'));
+  const [user, setUser] = useState(() => {
+    const stored = localStorage.getItem('user');
+    return stored ? JSON.parse(stored) : null;
+  });
   
   // Synchronously check for session_id in URL hash - must happen before routing
   if (location.hash?.includes('session_id=')) {
@@ -19,36 +22,53 @@ function AppRouter() {
   }
 
   const handleAuth = (authToken, authUser) => {
-    localStorage.setItem('token', authToken);
-    localStorage.setItem('user', JSON.stringify(authUser));
-    setToken(authToken);
-    setUser(authUser);
+    if (authToken) {
+      localStorage.setItem('token', authToken);
+      setToken(authToken);
+    }
+    if (authUser) {
+      localStorage.setItem('user', JSON.stringify(authUser));
+      setUser(authUser);
+    }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      // Call logout API if using session cookies
+      const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+      await fetch(`${BACKEND_URL}/api/auth/logout`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+    } catch (error) {
+      console.error('Logout API failed:', error);
+    }
+    
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setToken(null);
     setUser(null);
   };
 
+  const isAuthenticated = token || user;
+
   return (
     <Routes>
       <Route
         path="/"
-        element={!token && !user ? <Auth onAuth={handleAuth} /> : <Navigate to="/dashboard" />}
+        element={!isAuthenticated ? <Auth onAuth={handleAuth} /> : <Navigate to="/dashboard" />}
       />
       <Route
         path="/dashboard"
-        element={token || user ? <Dashboard user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
+        element={isAuthenticated ? <Dashboard user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
       />
       <Route
         path="/calendar"
-        element={token || user ? <CalendarView user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
+        element={isAuthenticated ? <CalendarView user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
       />
       <Route
         path="/notes"
-        element={token || user ? <Notes user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
+        element={isAuthenticated ? <Notes user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
       />
     </Routes>
   );
