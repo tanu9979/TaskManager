@@ -422,15 +422,16 @@ async def get_upcoming_reminders(current_user: dict = Depends(get_current_user))
     
     return tasks
 
+cors_origins = os.environ.get('CORS_ORIGINS', '*')
+if cors_origins == '*':
+    cors_origins_list = ['*']
+else:
+    cors_origins_list = [origin.strip() for origin in cors_origins.split(',')]
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=[
-        "https://task-hub-943.preview.emergentagent.com",
-        "https://task-hub-943.internal.preview.emergentagent.com",
-        "http://localhost:3000",
-        "http://localhost:8001"
-    ],
+    allow_origins=cors_origins_list,
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["*"]
