@@ -424,9 +424,14 @@ app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=[
+        "https://task-hub-943.preview.emergentagent.com",
+        "https://task-hub-943.internal.preview.emergentagent.com",
+        "http://localhost:3000",
+        "http://localhost:8001"
+    ],
     allow_methods=["*"],
-    allow_headers=["*", "Authorization"],
+    allow_headers=["*"],
 )
 
 logging.basicConfig(
