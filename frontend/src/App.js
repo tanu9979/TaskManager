@@ -7,6 +7,7 @@ import AuthCallback from './pages/AuthCallback';
 import Dashboard from './pages/Dashboard';
 import CalendarView from './pages/CalendarView';
 import Notes from './pages/Notes';
+import Timer from './pages/Timer';
 
 function AppRouter() {
   const location = useLocation();
@@ -69,6 +70,10 @@ function AppRouter() {
       <Route
         path="/notes"
         element={isAuthenticated ? <Notes user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
+      />
+      <Route
+        path="/timer"
+        element={isAuthenticated ? <Timer user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
       />
     </Routes>
   );

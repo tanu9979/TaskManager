@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
-import { List, Calendar, Note, SignOut } from '@phosphor-icons/react';
+import { List, Calendar, Note, SignOut, Timer } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 
 export default function Sidebar({ user, onLogout, currentPage }) {
   const navItems = [
     { id: 'dashboard', label: 'Tasks', icon: List, path: '/dashboard' },
     { id: 'calendar', label: 'Calendar', icon: Calendar, path: '/calendar' },
-    { id: 'notes', label: 'Notes', icon: Note, path: '/notes' }
+    { id: 'notes', label: 'Notes', icon: Note, path: '/notes' },
+    { id: 'timer', label: 'Timer', icon: Timer, path: '/timer' }
   ];
 
   return (
