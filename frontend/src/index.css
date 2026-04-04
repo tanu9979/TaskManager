@@ -9,6 +9,8 @@ body {
     font-family: 'IBM Plex Sans', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    background: #050505;
+    color: #F9FAFB;
 }
 
 code {
@@ -21,27 +23,26 @@ h1, h2, h3, h4, h5, h6 {
 
 @layer base {
     :root {
-        --background: 0 0% 100%;
-        --foreground: 222 47% 11%;
-        --card: 0 0% 100%;
-        --card-foreground: 222 47% 11%;
-        --popover: 0 0% 100%;
-        --popover-foreground: 222 47% 11%;
-        --primary: 217 100% 33%;
-        --primary-foreground: 0 0% 98%;
-        --secondary: 215 16% 47%;
-        --secondary-foreground: 222 47% 11%;
-        --muted: 215 20% 65%;
-        --muted-foreground: 215 20% 65%;
-        --accent: 210 40% 96%;
-        --accent-foreground: 222 47% 11%;
-        --destructive: 0 73% 51%;
+        --background: 5 5% 2%;
+        --foreground: 210 20% 98%;
+        --card: 0 0% 7%;
+        --card-foreground: 210 20% 98%;
+        --popover: 0 0% 7%;
+        --popover-foreground: 210 20% 98%;
+        --primary: 38 92% 50%;
+        --primary-foreground: 0 0% 2%;
+        --secondary: 217 91% 60%;
+        --secondary-foreground: 210 20% 98%;
+        --muted: 0 0% 61%;
+        --muted-foreground: 0 0% 61%;
+        --accent: 0 0% 10%;
+        --accent-foreground: 210 20% 98%;
+        --destructive: 0 84% 60%;
         --destructive-foreground: 0 0% 98%;
-        --border: 214 32% 91%;
-        --input: 214 32% 91%;
-        --ring: 217 100% 33%;
-        --radius: 0rem;
-        --warning: 38 92% 50%;
+        --border: 0 0% 100% / 0.08;
+        --input: 0 0% 100% / 0.08;
+        --ring: 38 92% 50%;
+        --radius: 0.75rem;
         --success: 142 71% 45%;
     }
 }
@@ -51,7 +52,7 @@ h1, h2, h3, h4, h5, h6 {
         @apply border-border;
     }
     body {
-        @apply bg-white text-foreground;
+        @apply bg-[#050505] text-foreground;
     }
 }
 
@@ -87,26 +88,79 @@ h1, h2, h3, h4, h5, h6 {
     }
 }
 
-.quill {
-    background: white;
+/* Rich Text Editor Dark Theme */
+.rdw-editor-wrapper {
+    background: #050505;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.75rem;
 }
 
-.ql-toolbar {
-    border: 1px solid hsl(var(--border)) !important;
-    border-radius: 0 !important;
-    background: hsl(var(--accent));
+.rdw-editor-toolbar {
+    background: #1A1A1A;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.75rem 0.75rem 0 0;
+    padding: 8px;
 }
 
-.ql-container {
-    border: 1px solid hsl(var(--border)) !important;
-    border-top: none !important;
-    border-radius: 0 !important;
-    font-family: 'IBM Plex Sans', sans-serif;
-    font-size: 16px;
+.rdw-option-wrapper {
+    background: #121212;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    color: #F9FAFB;
+    min-width: 30px;
+    height: 30px;
+    margin: 0 4px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
 }
 
-.ql-editor {
-    min-height: 300px;
+.rdw-option-wrapper:hover {
+    background: #262626;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.rdw-option-active {
+    background: #F59E0B !important;
+    color: #050505 !important;
+}
+
+.rdw-dropdown-wrapper {
+    background: #121212;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #F9FAFB;
+    border-radius: 4px;
+}
+
+.rdw-dropdown-optionwrapper {
+    background: #1A1A1A;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #F9FAFB;
+    overflow-y: auto;
+}
+
+.rdw-dropdownoption-default {
+    background: #121212;
+    color: #F9FAFB;
+}
+
+.rdw-dropdownoption-highlighted {
+    background: #262626;
+}
+
+.rdw-dropdownoption-active {
+    background: #F59E0B;
+    color: #050505;
+}
+
+.rdw-editor-main {
+    background: #050505;
+    color: #F9FAFB;
+    min-height: 350px;
+    padding: 16px;
+}
+
+.public-DraftEditor-content {
+    color: #F9FAFB;
 }
 
 @media (prefers-reduced-motion: reduce) {

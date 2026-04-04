@@ -2,82 +2,134 @@
     display: grid;
     grid-template-columns: 280px 1fr;
     min-height: 100vh;
+    background: #050505;
 }
 
 .sidebar {
-    border-right: 1px solid hsl(var(--border));
-    background: hsl(var(--background));
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    background: #121212;
 }
 
 .main-content {
-    background: hsl(var(--accent));
+    background: #050505;
 }
 
 .task-card {
-    border: 1px solid hsl(var(--border));
-    background: white;
-    transition-property: border-color;
+    background: #121212;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.8), -1px -1px 4px rgba(255, 255, 255, 0.03);
+    transition-property: transform, box-shadow, border-color;
     transition-duration: 200ms;
-    transition-timing-function: ease-in-out;
+    transition-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .task-card:hover {
-    border-color: hsl(var(--foreground));
+    transform: translateY(-2px);
+    box-shadow: 6px 6px 16px rgba(0, 0, 0, 0.9), -2px -2px 6px rgba(255, 255, 255, 0.05);
+    border-color: rgba(245, 158, 11, 0.3);
+}
+
+.task-card:active {
+    transform: scale(0.98) translateY(0);
+    box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 .priority-high {
-    border-left: 4px solid hsl(var(--destructive));
+    border-left: 4px solid #EF4444;
 }
 
 .priority-medium {
-    border-left: 4px solid hsl(var(--warning));
+    border-left: 4px solid #F59E0B;
 }
 
 .priority-low {
-    border-left: 4px solid hsl(var(--muted));
+    border-left: 4px solid #9CA3AF;
 }
 
 .calendar-day {
-    border: 1px solid hsl(var(--border));
+    border: 1px solid rgba(255, 255, 255, 0.08);
     min-height: 100px;
-    background: white;
+    background: #121212;
+    transition: all 200ms ease;
 }
 
 .calendar-day:hover {
-    background: hsl(var(--accent));
+    background: #1A1A1A;
+    border-color: rgba(245, 158, 11, 0.3);
 }
 
 .calendar-header {
-    border: 1px solid hsl(var(--border));
-    background: hsl(var(--accent));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #1A1A1A;
     font-weight: 600;
     text-transform: uppercase;
     font-size: 12px;
     letter-spacing: 0.2em;
+    color: #9CA3AF;
 }
 
 .note-card {
-    border: 1px solid hsl(var(--border));
-    background: white;
-    transition-property: border-color;
+    background: #121212;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.8), -1px -1px 4px rgba(255, 255, 255, 0.03);
+    transition-property: border-color, transform;
     transition-duration: 200ms;
-    transition-timing-function: ease-in-out;
+    transition-timing-function: ease;
 }
 
 .note-card:hover {
-    border-color: hsl(var(--foreground));
+    border-color: rgba(245, 158, 11, 0.3);
+    transform: translateY(-1px);
 }
 
 .auth-container {
     min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #050505;
+}
+
+.auth-left {
+    position: relative;
+    overflow: hidden;
+}
+
+.auth-left::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(0, 0, 0, 0.8) 100%);
+}
+
+.auth-right {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: hsl(var(--accent));
+    padding: 48px;
+    background: #050505;
 }
 
 .auth-card {
-    border: 1px solid hsl(var(--foreground));
-    background: white;
-    box-shadow: 4px 4px 0 hsl(var(--foreground));
+    background: #121212;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.75rem;
+    box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.8), -1px -1px 4px rgba(255, 255, 255, 0.03);
+    width: 100%;
+    max-width: 450px;
+}
+
+@media (max-width: 768px) {
+    .auth-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .auth-left {
+        display: none;
+    }
+    
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
 }
