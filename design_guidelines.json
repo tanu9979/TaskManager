@@ -1,93 +1,71 @@
 {
-  "theme": "Light",
-  "archetype": "Archetype 4: Swiss & High-Contrast",
-  "domain": "Task Management & Calendar Dashboard",
-  "emotional_tone": "Objective, clear, functional, authoritative.",
-  "color_palette": {
-    "backgrounds": {
-      "base": "#FFFFFF",
-      "surface": "#F8F9FA",
-      "surface_hover": "#F1F5F9",
-      "tinted_grey": "#E2E8F0"
-    },
-    "text": {
-      "primary": "#0F172A",
-      "secondary": "#475569",
-      "muted": "#94A3B8"
-    },
-    "brand_accents": {
-      "primary": "#002FA7",
-      "primary_hover": "#002482",
-      "warning": "#F59E0B",
-      "danger": "#DC2626",
-      "success": "#16A34A"
-    },
-    "borders": {
-      "default": "#E2E8F0",
-      "focus": "#002FA7",
-      "high_contrast": "#0F172A"
-    }
+  "theme": "dark",
+  "archetype": "Archetype 5 (Jewel & Luxury) mixed with Neumorphic Skeuomorphism",
+  "brand_identity": "A highly tactile, realistic dark-mode task dashboard resembling a physical command center or premium dark notebook. Replacing the previous flat, light Swiss theme with a moody, heavy, and deeply interactive interface.",
+  "colors": {
+    "background": "#050505",
+    "surface": "#121212",
+    "surface_elevated": "#1A1A1A",
+    "primary_accent": "#F59E0B",
+    "primary_hover": "#D97706",
+    "secondary_accent": "#3B82F6",
+    "text_primary": "#F9FAFB",
+    "text_secondary": "#9CA3AF",
+    "border_light": "rgba(255, 255, 255, 0.08)",
+    "border_dark": "rgba(0, 0, 0, 0.5)",
+    "success": "#10B981",
+    "danger": "#EF4444"
   },
   "typography": {
-    "fonts": {
-      "heading": "Chivo, sans-serif",
-      "body": "IBM Plex Sans, sans-serif",
-      "mono": "IBM Plex Mono, monospace"
-    },
+    "heading_font": "Chivo",
+    "body_font": "IBM Plex Sans",
+    "heading_styles": "tracking-tighter font-bold uppercase or title-case, NEVER Inter.",
+    "body_styles": "leading-relaxed text-base tracking-normal",
     "scale": {
-      "h1": "text-4xl sm:text-5xl tracking-tighter font-black",
-      "h2": "text-2xl sm:text-3xl tracking-tight font-bold",
-      "h3": "text-xl sm:text-2xl font-bold",
-      "h4": "text-lg sm:text-xl font-semibold",
-      "body": "text-base leading-relaxed",
-      "small": "text-sm",
-      "overline": "text-xs uppercase tracking-[0.2em] font-bold text-muted"
+      "h1": "text-4xl sm:text-5xl lg:text-6xl",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl",
+      "h3": "text-xl sm:text-2xl",
+      "h4": "text-lg sm:text-xl",
+      "body": "text-base",
+      "caption": "text-xs tracking-[0.2em] uppercase"
     }
   },
-  "spacing_and_layout": {
-    "grid_strategy": "THE CONTROL ROOM GRID (Dashboard/Analytics)",
-    "container_padding": "p-8 md:p-12",
-    "widget_gaps": "gap-6",
-    "alignment": "Strict left-alignment for dense content; tabular data aligns to columns.",
-    "border_radius": "rounded-none or rounded-sm (max 4px)",
-    "shadows": "None by default. Use 1px sharp borders. Only use drop shadows for floating menus or modals."
+  "layout": {
+    "grid_system": "MODE B: THE CONTROL ROOM GRID. Base: grid-cols-1 md:grid-cols-3 lg:grid-cols-4. Gap: gap-6. Density: high, functional, no jagged bottoms.",
+    "spacing_scale": "p-1, p-2, p-4, p-6, p-8, p-12",
+    "container_padding": "p-6 or p-8 mandatory for bordered cards to prevent text collision"
   },
-  "surfaces": {
-    "dashboard_cards": "Grid Borders pattern: border-collapse style with 1px border-border/40. Flat solid background #FFFFFF.",
-    "header": "Solid White Background with a hard bottom border #E2E8F0.",
-    "modals": "Neumorphism mix: Sharp 1px solid border #0F172A, dense white background, drop shadow for depth."
+  "surfaces_and_textures": {
+    "neumorphic_tactile_card": "bg-[#121212] rounded-xl shadow-[4px_4px_12px_rgba(0,0,0,0.8),-1px_-1px_4px_rgba(255,255,255,0.03)] border border-white/5",
+    "pressed_inset_input": "bg-[#050505] rounded-lg shadow-inner border border-white/5 focus:ring-1 focus:ring-[#F59E0B]/50",
+    "glass_header": "backdrop-blur-xl bg-[#050505]/80 border-b border-white/10",
+    "realistic_button": "bg-[#1A1A1A] hover:bg-[#262626] border-t border-white/10 border-b border-black/50 shadow-[0_4px_6px_rgba(0,0,0,0.4)] active:shadow-inner active:translate-y-[1px] text-[#F59E0B]"
   },
   "components": {
-    "buttons": {
-      "primary": "bg-[#002FA7] text-white hover:bg-[#002482] rounded-none px-6 py-3 font-medium",
-      "secondary": "border border-[#0F172A] text-[#0F172A] hover:bg-[#F1F5F9] rounded-none px-6 py-3 font-medium",
-      "ghost": "text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-none px-4 py-2"
-    },
-    "inputs": "Border #E2E8F0, rounded-none, focus:ring-2 focus:ring-[#002FA7] focus:border-transparent.",
-    "tables_lists": "Tight rows, 1px border bottom per row, no side borders."
+    "task_card": "Tactile surface. A left-aligned checkbox (custom styled to look like a physical toggle). Priority tags should resemble pill-shaped LED indicators.",
+    "calendar_view": "Shadcn based. Dark grid lines (border-white/5). Today's date highlighted with a physical-looking primary accent ring or subtle glow.",
+    "rich_text_editor": "Inset surface for the writing area. Toolbar sits above with tactile buttons. Text contrast must be high (text-gray-100).",
+    "auth_screen": "Split screen. Left: dark, moody workspace image. Right: tactily structured login form with Google OAuth button (stark contrast, maybe an off-white physical button).",
+    "notifications": "Sonner toasts styled as glassmorphic physical cards sliding in from bottom right."
   },
-  "icons_library": "@phosphor-icons/react",
-  "animations": {
-    "hover": "transition-colors duration-200 ease-in-out",
-    "modals": "Entrance: opacity 0 to 1, translate-y-2 to 0 in 0.2s."
+  "motion": {
+    "micro_interactions": "High focus on tactile feedback. Hover: slight lift and brightness increase. Active/Click: physical press down (scale-95), inner shadow appears.",
+    "transitions": "transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)]"
   },
-  "image_urls": {
-    "empty_state_desk": {
-      "url": "https://images.unsplash.com/photo-1449247709967-d4461a6a6103?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODd8MHwxfHNlYXJjaHwxfHxjYWxtJTIwbWluaW1hbGlzdCUyMGxhbmRzY2FwZSUyMGRlc2t8ZW58MHx8fHwxNzc1MTk2NTkyfDA&ixlib=rb-4.1.0&q=85",
-      "description": "Minimalist desk landscape. Use this in a very low opacity or as a placeholder graphic for the 'No tasks for today' empty state."
+  "media": {
+    "login_background": {
+      "url": "https://images.unsplash.com/photo-1752391873033-839ff56ff6c6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjh8MHwxfHNlYXJjaHwxfHxkYXJrJTIwbW9kZXJuJTIwd29ya3NwYWNlJTIwZGVzayUyMG1vb2R5JTIwbGlnaHRpbmd8ZW58MHx8fHwxNzc1Mjk3OTMzfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Laptop illuminated by colorful light in darkness, used for the split-screen auth layout."
     }
   },
   "instructions_to_main_agent": [
-    "Install and use 'Chivo' for headings and 'IBM Plex Sans' for body text from Google Fonts.",
-    "Install @phosphor-icons/react for icons.",
-    "Build a strict grid-based dashboard layout ('Control Room' style) with a left sidebar (Navigation & Google Calendar Sync toggle).",
-    "Use raw Shadcn UI components but heavily override their border-radius to `rounded-none` or `rounded-sm`.",
-    "Color is purely functional. Keep the UI 95% monochrome (White/Grey/Black) and strictly use the Klein Blue (#002FA7) for Primary actions (Add Task, Save Note) and Red/Amber for destructive/warning actions.",
-    "Task list and Calendar view should not be in separated floating cards with drop shadows; they should be bounded by crisp 1px borders forming a structural grid.",
-    "Provide a Rich Text Editor for Notes using a library like React Quill or TipTap, styled consistently with the sharp borders.",
-    "Ensure 'prefers-reduced-motion' is respected for all micro-interactions.",
-    "Ensure the Google Auth button is prominent in the sidebar or header.",
-    "Always include 'data-testid' on interactive elements.",
-    "Share the guideline for .js files not for .tsx files as the project is purely using JS"
+    "COMPLETELY REMOVE the existing light Swiss theme classes (no bright blues or white backgrounds).",
+    "Install Google Fonts 'Chivo' (headings) and 'IBM Plex Sans' (body) via @import in index.css.",
+    "Apply Archetype 5 (Modified Tactile). Background must be #050505, cards #121212. Emphasize physical depth using the provided surface shadows.",
+    "For the Google Calendar configuration: Create a settings pane or an embedded view that feels seamlessly integrated. Use Shadcn Tabs to toggle between 'Tasks', 'Notes', 'Calendar'.",
+    "Integrate Shadcn components but heavily customize them: borders must be subtle (border-white/5), dropdowns must be dark with backdrop blur.",
+    "Authentication requires Email/Password + Google OAuth. Provide a heavily styled Shadcn Form with tactile inputs.",
+    "Include 'data-testid' attributes (e.g., 'task-item-checkbox', 'auth-google-button') on all interactive elements.",
+    "Iconography: Use Phosphor Icons (@phosphor-icons/react) with 'duotone' weight for a premium, detailed look."
   ]
 }
